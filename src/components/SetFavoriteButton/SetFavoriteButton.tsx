@@ -1,10 +1,10 @@
 "use client"
 
-import { useOptimistic, useState, useTransition } from "react"
+import { useTransition } from "react"
 import type { Size } from "~/types"
 import { setFavoriteMovie } from "~/actions/user-actions"
-import { getClientSessionId } from "~/helpers/client-session-id"
 import { getAuthUrl } from "~/helpers/get-redirect-to"
+import { useSession } from "~/components/Providers/SessionProvider"
 import { IconButton } from "~/components/IconButton"
 import { Heart } from "~/components/Svg"
 import {
@@ -17,54 +17,44 @@ import {
 interface Props {
   movieId: number
   size?: Size
-  isFavorite: boolean
 }
 
 export const SetFavoriteButton: React.FC<Props> = ({
   movieId,
   size = "default",
-  isFavorite
 }) => {
-  const [isFavoriteState, setIsFavoriteState] = useState(isFavorite)
-  const [optimisticIsFavorite, setOptimisticIsFavorite] = useOptimistic(isFavoriteState)
+  const { status, isFavorite, setFavorite } = useSession()
   const [isPending, startTransition] = useTransition()
+  const favorite = isFavorite(movieId)
 
-  const handleClick = async (e: React.MouseEvent) => {
-    if (isPending) return
-
+  const handleClick = (e: React.MouseEvent) => {
     e.preventDefault()
 
-    const sessionId = getClientSessionId()
+    if (isPending || status === "loading") return
 
-    if (!sessionId) {
+    if (status === "anonymous") {
       const { pathname, search } = window.location
 
-      const authUrl = getAuthUrl({
+      window.location.href = getAuthUrl({
         pathname,
         searchParams: search.slice(1)
       })
-
-      return window.location.href = authUrl
+      return
     }
 
-    startTransition(async () => {
-      setOptimisticIsFavorite(prev => !prev)
+    // Optimistic update, shared by every card that shows this movie
+    setFavorite(movieId, !favorite)
 
-      const { data, error } = await setFavoriteMovie({
-        sessionId,
+    startTransition(async () => {
+      const { error } = await setFavoriteMovie({
         movieId,
-        favorite: !isFavoriteState,
+        favorite: !favorite,
       })
 
       if (error) {
-        setOptimisticIsFavorite(prev => !prev)
+        setFavorite(movieId, favorite)
         console.error(error.message)
-        // Show sooner
-        return
       }
-
-      setOptimisticIsFavorite(prev => !prev)
-      setIsFavoriteState(data.status_code === 1)
     })
   }
 
@@ -79,7 +69,7 @@ export const SetFavoriteButton: React.FC<Props> = ({
             size={size}
             onClick={handleClick}
           >
-            <Heart filled={optimisticIsFavorite} />
+            <Heart filled={favorite} />
           </IconButton>
         </TooltipTrigger>
 

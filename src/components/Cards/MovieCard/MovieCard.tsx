@@ -24,9 +24,7 @@ interface Props {
 	title: string
 	releaseDate: string
 	overview: string
-	trailerKey?: string
 	posterLoading?: Loading
-	isFavorite: boolean
 	inCarousel?: boolean
 }
 
@@ -36,9 +34,7 @@ export const MovieCard: React.FC<Props> = ({
 	title,
 	releaseDate,
 	overview,
-	trailerKey,
 	posterLoading,
-	isFavorite,
 	inCarousel = false
 }) => {
 	const movieDetailsPath = `/detail/${id}-${simpleSlugify(title)}`
@@ -91,30 +87,27 @@ export const MovieCard: React.FC<Props> = ({
 				<p className={styles.overview}>{overview || "No overview found"}</p>
 
 				<div className={styles.cardActions}>
-					{trailerKey && (
-						<TooltipProvider>
-							<Tooltip delayDuration={100} disableHoverableContent>
-								<TrailerModal
-									trigger={
-										<TooltipTrigger asChild>
-											<IconButton ariaLabel="Play trailer" size="small">
-												<PlayIcon />
-											</IconButton>
-										</TooltipTrigger>
-									}
-									trailerKey={trailerKey}
-								/>
+					<TooltipProvider>
+						<Tooltip delayDuration={100} disableHoverableContent>
+							<TrailerModal
+								trigger={
+									<TooltipTrigger asChild>
+										<IconButton ariaLabel="Play trailer" size="small">
+											<PlayIcon />
+										</IconButton>
+									</TooltipTrigger>
+								}
+								movieId={id}
+							/>
 
-								<TooltipContent>
-									<label>Play trailer</label>
-								</TooltipContent>
-							</Tooltip>
-						</TooltipProvider>
-					)}
+							<TooltipContent>
+								<label>Play trailer</label>
+							</TooltipContent>
+						</Tooltip>
+					</TooltipProvider>
 					<SetFavoriteButton
 						movieId={id}
 						size="small"
-						isFavorite={isFavorite}
 					/>
 				</div>
 			</section>

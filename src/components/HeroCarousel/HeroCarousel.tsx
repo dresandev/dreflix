@@ -1,12 +1,8 @@
-import { headers } from "next/headers"
 import { heroMovies } from "~/data/hero-movies"
 import { Carousel } from "~/components/Carousel"
 import { HeroMovieCard } from "~/components/Cards/HeroMovieCard"
-import { isMobile } from "~/utils/is-mobile"
 
-export const HeroCarousel = async () => {
-	const userAgent = (await headers()).get("user-agent") || ""
-
+export const HeroCarousel = () => {
 	return (
 		<Carousel
 			showPagination
@@ -20,8 +16,10 @@ export const HeroCarousel = async () => {
 				<HeroMovieCard
 					key={movie.movieId}
 					{...movie}
-					imageLoading={i < 2 || isMobile(userAgent) ? "eager" : "lazy"}
-					imageFetchPriority={i < 2 ? "high" : undefined}
+					// Static page: no user-agent to tell mobile apart, so all slides load eagerly
+					// (as mobile did before) and the non-visible ones with low priority
+					imageLoading="eager"
+					imageFetchPriority={i < 2 ? "high" : "low"}
 				/>
 			))}
 		</Carousel>

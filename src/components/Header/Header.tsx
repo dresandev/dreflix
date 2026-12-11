@@ -24,7 +24,9 @@ export const Header = async () => {
 				<Spacer flexGrow={1} />
 				<SearchMenu />
 			</Suspense>
-			<UserMenu />
+			<Suspense>
+				<UserMenu />
+			</Suspense>
 		</header>
 	)
 }

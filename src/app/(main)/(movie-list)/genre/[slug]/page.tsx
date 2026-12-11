@@ -1,11 +1,17 @@
 import { notFound } from "next/navigation"
 import { removeHyphen } from "~/utils/remove-hyphen"
+import { simpleSlugify } from "~/utils/simple-slugify"
 import { getRandomNumber } from "~/utils/get-random-number"
-import { getSessionId } from "~/helpers/session-id"
 import { genrePageColors } from "~/data/page-colors"
-import { getMovieListGenreByName, getMoviesByGenre } from "~/actions/movies-actions"
+import { getMovieListGenreByName, getMovieListGenres, getMoviesByGenre } from "~/actions/movies-actions"
 import { PageGradient } from "~/components/PageGradient"
 import { InfiniteMoviesByGenre } from "~/components/InfiniteMovies"
+
+// Every genre is prerendered at build time and revalidated with its data (ISR)
+export const generateStaticParams = async () => {
+	const genres = await getMovieListGenres()
+	return genres.map(({ name }) => ({ slug: simpleSlugify(name) }))
+}
 
 interface Props {
 	params: Promise<{ slug: string }>
@@ -35,10 +41,9 @@ export default async function MoviesByGenrePage(props: Props) {
 
 	const { id, name } = genre
 
-	const sessionId = await getSessionId()
 	const genreId = id.toString()
 
-	const movieListResult = await getMoviesByGenre({ sessionId, genreId })
+	const movieListResult = await getMoviesByGenre({ genreId })
 	const randomIndex = getRandomNumber(0, genrePageColors.length - 1)
 	const randomColor = genrePageColors[randomIndex]
 
@@ -49,7 +54,6 @@ export default async function MoviesByGenrePage(props: Props) {
 			<PageGradient gradientColor={randomColor} />
 			<h1>{name}</h1>
 			<InfiniteMoviesByGenre
-				sessionId={sessionId}
 				initMovies={results}
 				totalPages={total_pages}
 				genreId={genreId}

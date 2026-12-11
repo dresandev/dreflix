@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { getFavoriteMovies } from "~/actions/movies-actions"
-import { getSessionId } from "~/helpers/session-id"
 import { favoritesPageColor } from "~/data/page-colors"
 import { InfiniteFavoriteMovies } from "~/components/InfiniteMovies"
 import { PageGradient } from "~/components/PageGradient"
@@ -11,8 +10,7 @@ export const metadata = {
 }
 
 export default async function FavoritesPage() {
-  const sessionId = (await getSessionId())!
-  const { total_pages, results: movies } = await getFavoriteMovies({ sessionId })
+  const { total_pages, results: movies } = await getFavoriteMovies()
   const hasFavorites = movies.length > 0
 
   return (
@@ -32,7 +30,6 @@ export default async function FavoritesPage() {
         </section>
       ) : (
         <InfiniteFavoriteMovies
-          sessionId={sessionId}
           initMovies={movies}
           totalPages={total_pages}
         />

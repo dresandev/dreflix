@@ -1,11 +1,17 @@
 import { notFound } from "next/navigation"
 import { MovieListType } from "~/types"
 import { movieListPageColor } from "~/data/page-colors"
+import { movieListPagesInfo } from "~/data/movie-list-pages-info"
 import { getMovieListPageInfo } from "~/helpers/get-movie-list-page-info"
-import { getSessionId } from "~/helpers/session-id"
 import { getMovieList } from "~/actions/movies-actions"
 import { PageGradient } from "~/components/PageGradient"
 import { InfiniteMovieList } from "~/components/InfiniteMovies"
+
+// The only valid lists: prerendered at build time, anything else is a 404
+export const dynamicParams = false
+
+export const generateStaticParams = () =>
+	movieListPagesInfo.map(({ slug }) => ({ slug }))
 
 interface Props {
 	params: Promise<{ slug: string }>
@@ -26,9 +32,7 @@ export default async function MovieListPage(props: Props) {
 
 	if (!movieListPageInfo) notFound()
 
-	const sessionId = await getSessionId()
-
-	const movieListResult = await getMovieList({ sessionId, movieListType })
+	const movieListResult = await getMovieList({ movieListType })
 
 	const { title } = movieListPageInfo
 	const { results, total_pages } = movieListResult
@@ -38,7 +42,6 @@ export default async function MovieListPage(props: Props) {
 			<PageGradient gradientColor={movieListPageColor} />
 			<h1>{title}</h1>
 			<InfiniteMovieList
-				sessionId={sessionId}
 				initMovies={results}
 				totalPages={total_pages}
 				movieListType={movieListType}

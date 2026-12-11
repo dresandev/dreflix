@@ -1,16 +1,13 @@
 import { notFound } from "next/navigation"
 import { IMAGES_BASE_URL } from "~/constants"
-import { isFulfilled } from "~/utils/is-fulfilled"
-import { getSessionId } from "~/helpers/session-id"
-import {
-	getMovieMainCast,
-	getMovieDetails,
-	getSimilarMovies,
-} from "~/actions/movies-actions"
+import { getMovieDetails } from "~/actions/movies-actions"
 import { HeroImage } from "./_components/HeroImage"
 import { MovieDetails } from "./_components/MovieDetails"
 import { MainCast } from "./_components/MainCast"
 import { SimilarMovies } from "./_components/SimilarMovies"
+
+// Rendered on first visit and cached (ISR); TMDB data is revalidated daily
+export const generateStaticParams = async () => []
 
 interface Props {
 	params: Promise<{ slug: string }>
@@ -34,8 +31,7 @@ export async function generateMetadata(props: Props) {
 
 export default async function DetailPage(props: Props) {
 	const params = await props.params
-	const sessionId = await getSessionId()
-	const movie = await getMovieDetails({ sessionId, movieId: params.slug })
+	const movie = await getMovieDetails({ movieId: params.slug })
 
 	if (!movie) notFound()
 
@@ -50,16 +46,10 @@ export default async function DetailPage(props: Props) {
 		imdb_id,
 		homepage,
 		tagline,
-		isFavorite,
 		trailerKey,
+		mainCast,
+		similarMovies,
 	} = movie
-
-	const movieId = id.toString()
-
-	const [similarMoviesResponse, mainCast] = await Promise.allSettled([
-		getSimilarMovies({ sessionId, movieId }),
-		getMovieMainCast(movieId),
-	])
 
 	return (
 		<>
@@ -76,14 +66,11 @@ export default async function DetailPage(props: Props) {
 				homepage={homepage}
 				tagline={tagline}
 				trailerKey={trailerKey}
-				isFavorite={isFavorite}
 			/>
 
-			{isFulfilled(mainCast) && <MainCast cast={mainCast.value} />}
+			<MainCast cast={mainCast} />
 
-			{isFulfilled(similarMoviesResponse) && (
-				<SimilarMovies movies={similarMoviesResponse.value.results} />
-			)}
+			<SimilarMovies movies={similarMovies} />
 		</>
 	)
 }

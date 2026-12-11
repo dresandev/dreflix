@@ -27,9 +27,7 @@ export const SimilarMovies: React.FC<Props> = ({ movies }) => {
 						poster_path,
 						title,
 						release_date,
-						overview,
-						trailerKey,
-						isFavorite
+						overview
 					} = similarMovie
 
 					return (
@@ -41,8 +39,6 @@ export const SimilarMovies: React.FC<Props> = ({ movies }) => {
 							title={title}
 							releaseDate={release_date}
 							overview={overview}
-							trailerKey={trailerKey}
-							isFavorite={isFavorite}
 						/>
 					)
 				})}

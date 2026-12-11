@@ -11,3 +11,13 @@
 		inline-size: 68vw;
 	}
 }
+
+.placeholder {
+	display: grid;
+	place-items: center;
+}
+
+.message {
+	font-size: clamp(16px, 2vw, 22px);
+	color: var(--secondary-text-color);
+}

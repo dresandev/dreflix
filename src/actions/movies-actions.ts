@@ -6,21 +6,26 @@ import type {
 	MovieCreditsResponse,
 	Cast,
 	GenresResponse,
-	Movie,
 	MovieDetails,
 	MovieTitle,
+	Video,
 } from "~/interfaces"
 import type { MovieListType } from "~/types"
 import { API_LANGUAGE } from "~/constants"
 import { asyncWrapper } from "~/utils/async-wrapper"
 import { api } from "~/api/api-methods"
+import { getSessionId } from "~/helpers/session-id"
+
+// Public TMDB data changes rarely: caching it in the Data Cache avoids
+// re-fetching and re-parsing it on every dynamic render (Fluid Active CPU).
+const ONE_DAY = 60 * 60 * 24
+const LONG_CACHE = { next: { revalidate: ONE_DAY * 30 } }
+const DAILY_CACHE = { next: { revalidate: ONE_DAY } }
 
 export const getMovieList = async ({
-	sessionId,
 	movieListType,
 	page = "1"
 }: {
-	sessionId?: string,
 	movieListType: MovieListType
 	page?: string
 }) => {
@@ -35,104 +40,59 @@ export const getMovieList = async ({
 		{ next: { revalidate: REVALIDATE_TIME } }
 	)
 
-	const movies = await setExtraDataToMovies({
-		sessionId,
-		movies: movieListResponse.results,
-	})
-
-	return {
-		...movieListResponse,
-		results: movies
-	}
+	return movieListResponse
 }
 
+type MovieDetailsWithExtras = MovieDetails & {
+	videos?: MovieVideosResponse
+	credits?: MovieCreditsResponse
+	similar?: MovieListResponse
+}
+
+/**
+ * Everything the detail page needs (details, trailer, cast and similar movies)
+ * in a single TMDB request via `append_to_response`.
+ */
 export const getMovieDetails = async ({
-	sessionId,
 	movieId,
 }: {
-	sessionId?: string,
 	movieId: string,
 }) => {
 	const searchParams = new URLSearchParams({
-		language: API_LANGUAGE
+		language: API_LANGUAGE,
+		append_to_response: "videos,credits,similar",
 	})
 
-	const { data: details, status } = await asyncWrapper<MovieDetails>(
-		api.get(`/movie/${movieId}?${searchParams}`)
+	const { data, status } = await asyncWrapper<MovieDetailsWithExtras>(
+		api.get(`/movie/${movieId}?${searchParams}`, DAILY_CACHE)
 	)
 
 	if (status === "error") {
 		return null
 	}
 
-	const extraData = await getMovieExtraData({
-		sessionId,
-		movieId: details.id.toString()
-	})
+	const { videos, credits, similar, ...details } = data
 
 	return {
 		...details,
-		...extraData,
+		trailerKey: findTrailerKey(videos?.results ?? []),
+		mainCast: getMainCast(credits?.cast ?? []),
+		similarMovies: similar?.results ?? [],
 	}
 }
 
-export const getSimilarMovies = async ({
-	sessionId,
-	movieId,
-	page = "1",
-}: {
-	sessionId?: string,
-	movieId: string,
-	page?: string
-}) => {
-	const searchParams = new URLSearchParams({
-		page: page,
-		language: API_LANGUAGE
-	})
-
-	const movieListResponse = await api.get<MovieListResponse>(
-		`/movie/${movieId}/similar?${searchParams}`
-	)
-
-	const movies = await setExtraDataToMovies({
-		sessionId,
-		movies: movieListResponse.results,
-	})
-
-	return {
-		...movieListResponse,
-		results: movies
-	}
-}
-
-export const getMovieMainCast = async (movieId: string): Promise<Cast[]> => {
+const getMainCast = (cast: Cast[]) => {
 	const CAST_DEPARTMENT = "Acting"
-	const searchParams = new URLSearchParams({
-		language: API_LANGUAGE
-	})
 
-	const { cast } = await api.get<MovieCreditsResponse>(
-		`/movie/${movieId}/credits?${searchParams}`
-	)
-
-	const mainCast = cast
+	return cast
 		.filter((actor) => actor.known_for_department === CAST_DEPARTMENT)
 		.sort((a, b) => a.order - b.order)
 		.slice(0, 20)
-
-	return mainCast
 }
 
-export const getTrailerKey = async (movieId: string) => {
+const findTrailerKey = (videos: Video[]) => {
 	const VIDEO_TYPE = "Trailer"
 	const VIDEO_SITE = "YouTube"
-	const searchParams = new URLSearchParams({
-		language: API_LANGUAGE
-	})
-
-	const { results: videos } = await api.get<MovieVideosResponse>(
-		`/movie/${movieId}/videos?${searchParams}`
-	)
 
 	const trailer = videos.find(
 		({ site, type }) => type === VIDEO_TYPE && site === VIDEO_SITE
@@ -141,13 +101,27 @@ export const getTrailerKey = async (movieId: string) => {
 	return trailer?.key
 }
 
+export const getTrailerKey = async (movieId: string) => {
+	const searchParams = new URLSearchParams({
+		language: API_LANGUAGE
+	})
+
+	const { results: videos } = await api.get<MovieVideosResponse>(
+		`/movie/${movieId}/videos?${searchParams}`,
+		LONG_CACHE
+	)
+
+	return findTrailerKey(videos)
+}
+
 export const getMovieListGenres = async () => {
 	const searchParams = new URLSearchParams({
 		language: API_LANGUAGE
 	})
 
 	const { genres } = await api.get<GenresResponse>(
-		`/genre/movie/list?${searchParams}`
+		`/genre/movie/list?${searchParams}`,
+		LONG_CACHE
 	)
 
 	return genres
@@ -161,11 +135,9 @@ export const getMovieListGenreByName = async (name: string) => {
 }
 
 export const getMoviesByGenre = async ({
-	sessionId,
 	genreId,
 	page = "1",
 }: {
-	sessionId?: string,
 	genreId: string,
 	page?: string,
 }) => {
@@ -179,26 +151,17 @@ export const getMoviesByGenre = async ({
 	})
 
 	const movieListResponse = await api.get<MovieListResponse>(
-		`/discover/movie?${searchParams}`
+		`/discover/movie?${searchParams}`,
+		DAILY_CACHE
 	)
 
-	const movies = await setExtraDataToMovies({
-		sessionId,
-		movies: movieListResponse.results,
-	})
-
-	return {
-		...movieListResponse,
-		results: movies
-	}
+	return movieListResponse
 }
 
 export const getMoviesByTitle = async ({
-	sessionId,
 	page = "1",
 	title
 }: {
-	sessionId?: string
 	title: string
 	page?: string
 }) => {
@@ -212,15 +175,7 @@ export const getMoviesByTitle = async ({
 	const movieListResponse = await api.get<MovieListResponse>(
 		`/search/movie?${searchParams}`
 	)
-	const movies = await setExtraDataToMovies({
-		sessionId,
-		movies: movieListResponse.results,
-	})
-
-	return {
-		...movieListResponse,
-		results: movies
-	}
+	return movieListResponse
 }
 
 export const getMovieTitles = async (title: string) => {
@@ -249,111 +204,21 @@ export const getMovieTitles = async (title: string) => {
 	return uniqueMovieTitles.slice(0, 10)
 }
 
-export const getFavoriteMovies = async ({
-	sessionId,
-	page = "1",
-}: {
-	sessionId: string,
-	page?: string,
-}) => {
+/** Favorites of the user in the session cookie (read on the server, never sent by the client). */
+export const getFavoriteMovies = async ({ page = "1" }: { page?: string } = {}) => {
+	const sessionId = await getSessionId()
+
+	if (!sessionId) {
+		throw new Error("Unauthorized")
+	}
+
 	const searchParams = new URLSearchParams({
 		language: API_LANGUAGE,
 		page,
 		session_id: sessionId
 	})
 
-	const movieResults = await api.get<MovieListResponse>(
-		`/account/null/favorite/movies?${searchParams}`,
-		{ next: { tags: ["favorite-movies"] } }
+	return api.get<MovieListResponse>(
+		`/account/null/favorite/movies?${searchParams}`
 	)
-
-	const moviesWithTrailerKey = await setTrailerKeyToMovies(movieResults.results)
-	const movies = moviesWithTrailerKey.map((movie) => ({
-		...movie,
-		isFavorite: true,
-	}))
-
-	return {
-		...movieResults,
-		results: movies
-	}
-}
-
-const setExtraDataToMovies = async ({
-	sessionId,
-	movies,
-}: {
-	sessionId?: string,
-	movies: Movie[],
-}) => {
-	const withTrailerKey = await setTrailerKeyToMovies(movies)
-
-	if (!sessionId) {
-		return withTrailerKey
-	}
-
-	const withFavorites = await setIsFavoriteToMovies({
-		sessionId,
-		movies: withTrailerKey
-	})
-
-	return withFavorites
-}
-
-const getMovieExtraData = async ({
-	sessionId,
-	movieId,
-}: {
-	sessionId?: string,
-	movieId: string,
-}) => {
-	const trailerKey = await getTrailerKey(movieId)
-
-	if (!sessionId) return {
-		trailerKey,
-		isFavorite: false,
-	}
-
-	const { results: favoriteMovies } = await getFavoriteMovies({ sessionId })
-	const favoritesIds = favoriteMovies.map((movie) => movie.id)
-
-	return {
-		trailerKey,
-		isFavorite: favoritesIds.includes(Number(movieId)),
-	}
-}
-
-export const setTrailerKeyToMovies = async (movies: Movie[]) => {
-	const setTrailerKeys = movies.map(async (movie) => {
-		const { data: trailerKey, status } = await asyncWrapper(
-			getTrailerKey(movie.id.toString())
-		)
-
-		return (status === "success")
-			? { ...movie, trailerKey }
-			: movie
-	})
-
-	const moviesWithTrailerKey = await Promise.all(setTrailerKeys)
-
-	return moviesWithTrailerKey
-}
-
-export const setIsFavoriteToMovies = async ({
-	sessionId,
-	movies,
-}: {
-	sessionId: string,
-	movies: Movie[],
-}) => {
-	const { results: favoriteMovies } = await getFavoriteMovies({ sessionId })
-
-	const favoritesIds = favoriteMovies.map((movie) => movie.id)
-
-	const moviesWithFavorite = movies.map((movie) => ({
-		...movie,
-		isFavorite: favoritesIds.includes(movie.id)
-	}))
-
-	return moviesWithFavorite
 }

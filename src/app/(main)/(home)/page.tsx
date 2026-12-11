@@ -1,7 +1,6 @@
 import type { MovieListType } from "~/types"
 import { isFulfilled } from "~/utils/is-fulfilled"
 import { getMovieList } from "~/actions/movies-actions"
-import { getSessionId } from "~/helpers/session-id"
 import { HeroCarousel } from "~/components/HeroCarousel"
 import { CarouselSection } from "~/components/CarouselSection"
 import { MovieCard } from "~/components/Cards/MovieCard"
@@ -15,11 +14,9 @@ const movieListTitles = [
 ]
 
 export default async function HomePage() {
-	const sessionId = await getSessionId()
-
 	const movieListPromises = movieListTitles.map((title) => {
 		const movieListType = title.replace(" ", "_").toLowerCase() as MovieListType
-		return getMovieList({ sessionId, movieListType })
+		return getMovieList({ movieListType })
 	})
 
 	const moviesResult = await Promise.allSettled(movieListPromises)
@@ -41,9 +38,7 @@ export default async function HomePage() {
 							title,
 							poster_path,
 							release_date,
-							overview,
-							trailerKey,
-							isFavorite
+							overview
 						}, i) => (
 							<MovieCard
 								key={id}
@@ -53,9 +48,7 @@ export default async function HomePage() {
 								title={title}
 								releaseDate={release_date}
 								overview={overview}
-								trailerKey={trailerKey}
 								posterLoading={i < 6 ? "eager" : "lazy"}
-								isFavorite={isFavorite}
 							/>
 						))}
 					</CarouselSection>

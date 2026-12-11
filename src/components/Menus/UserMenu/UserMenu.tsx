@@ -1,25 +1,26 @@
+"use client"
+
 import Link from "next/link"
-import { headers } from "next/headers"
 import { isMobile } from "~/utils/is-mobile"
-import { getSessionId } from "~/helpers/session-id"
-import { getUserDetails } from "~/actions/user-actions"
+import { useSession } from "~/components/Providers/SessionProvider"
 import { Avatar } from "~/components/Ui/Avatar"
 import { Button } from "~/components/Ui/Button"
+import { Skeleton } from "~/components/Ui/Skeleton"
 import { CaretDown, Heart } from "~/components/Svg"
 import { LoginLink } from "./LoginLink"
 import { MenuWrapper } from "../MenuWrapper"
 import { LogoutButton } from "./LogoutButton"
 import styles from "./UserMenu.module.css"
 
-export const UserMenu = async () => {
-  const userAgent = (await headers()).get("user-agent") || ""
-  const sessionId = await getSessionId()
+export const UserMenu = () => {
+  const { status, user } = useSession()
 
-  if (!sessionId) return <LoginLink />
+  if (status === "loading") {
+    return <Skeleton className={styles.placeholder} aria-hidden />
+  }
 
-  const userDetails = await getUserDetails(sessionId)
-  const { avatar, name } = userDetails
-  const avatarUrl = `https://gravatar.com/avatar/${avatar.gravatar.hash}?s=170`
+  if (!user) return <LoginLink />
+
   const avatarAlt = "User Avatar"
 
   return (
@@ -30,11 +31,11 @@ export const UserMenu = async () => {
           variant="square"
           size="header"
         >
-          <Avatar src={avatarUrl} alt={avatarAlt} />
+          <Avatar src={user.avatarUrl} alt={avatarAlt} />
           <CaretDown />
         </Button>
       )}
-      disableToggleBodyOverflow={!isMobile(userAgent)}
+      disableToggleBodyOverflow={!isMobile(navigator.userAgent)}
       label="User"
       classNames={{
         wrapper: styles.wrapper,
@@ -43,11 +44,11 @@ export const UserMenu = async () => {
     >
       <div className={styles.header}>
         <Avatar
-          src={avatarUrl}
+          src={user.avatarUrl}
           alt={avatarAlt}
           size={54}
         />
-        <span className={styles.name}>{name}</span>
+        <span className={styles.name}>{user.name}</span>
       </div>
 
       <div className={styles.mainOptions}>
@@ -63,10 +64,7 @@ export const UserMenu = async () => {
         </Button>
       </div>
 
-      <LogoutButton
-        className={styles.optionBtn}
-        sessionId={sessionId}
-      />
+      <LogoutButton className={styles.optionBtn} />
     </MenuWrapper>
   )
 }
