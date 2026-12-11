@@ -17,7 +17,6 @@ export interface Movie {
 	vote_average: number
 	vote_count: number
 	trailerKey?: string
-	isFavorite: boolean
 }
 
 export interface MovieDetails extends Omit<Movie, "genre_ids" | "media_type"> {

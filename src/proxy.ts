@@ -1,27 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { getSessionId } from "./helpers/session-id"
-import { privateRoutes } from "~/routes"
+import { CK_SESSION_ID } from "~/constants"
 
-export async function proxy(req: NextRequest) {
-  const { nextUrl, headers } = req
-  const sessionId = await getSessionId()
-  const isLoggedIn = !!sessionId
-  const pathname = nextUrl.pathname
-  const isPrivateRoute = privateRoutes.includes(pathname)
-  const ua = headers.get("user-agent") || ""
+// Only private routes go through the proxy: public pages are static and must not
+// invoke a function. Bots are blocked by the Vercel Firewall rule in vercel.json.
+export function proxy(req: NextRequest) {
+  const isLoggedIn = req.cookies.has(CK_SESSION_ID)
 
-  if (ua.includes("bot") || ua.includes("crawler")) {
-    return new NextResponse("Forbidden", { status: 403 })
-  }
-
-  if (isLoggedIn) return
-
-  if (!isLoggedIn && isPrivateRoute) {
-    nextUrl.pathname = "/"
-    return NextResponse.redirect(nextUrl)
+  if (!isLoggedIn) {
+    return NextResponse.redirect(new URL("/", req.url))
   }
 }
 
+// Keep in sync with privateRoutes in ~/routes (the matcher must be a static value)
 export const config = {
-  matcher: ["/((?!.+\\.[\\w]+$|_next).*)", "/", "/(api|trpc)(.*)"],
+  matcher: ["/favorites"],
 }

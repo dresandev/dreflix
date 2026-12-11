@@ -67,3 +67,10 @@
 		max-inline-size: max-content;
 	}
 }
+
+.placeholder {
+	inline-size: 32px;
+	block-size: 32px;
+	margin-inline: 12px;
+	border-radius: 50%;
+}

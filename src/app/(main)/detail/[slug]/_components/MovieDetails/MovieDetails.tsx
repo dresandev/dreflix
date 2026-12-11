@@ -19,7 +19,6 @@ interface Props {
 	imdbId: string
 	homepage: string
 	trailerKey?: string
-	isFavorite: boolean
 }
 
 export const MovieDetails: React.FC<Props> = ({
@@ -32,8 +31,7 @@ export const MovieDetails: React.FC<Props> = ({
 	trailerKey,
 	tagline,
 	imdbId,
-	homepage,
-	isFavorite
+	homepage
 }) => {
 	const releaseYear = releaseDate.split("-")[0]
 	const movieDuration = formatDuration(runtime)
@@ -105,13 +103,13 @@ export const MovieDetails: React.FC<Props> = ({
 									</span>
 								</button>
 							}
+							movieId={movieId}
 							trailerKey={trailerKey}
 						/>
 					)}
 
 					<SetFavoriteButton
 						movieId={movieId}
-						isFavorite={isFavorite}
 					/>
 				</div>
 			</div>

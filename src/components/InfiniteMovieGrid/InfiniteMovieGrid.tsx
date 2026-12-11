@@ -26,9 +26,7 @@ export const InfiniteMovieGrid: React.FC<Props> = ({
 					poster_path,
 					title,
 					release_date,
-					overview,
-					trailerKey,
-					isFavorite
+					overview
 				}, i) => (
 					<MovieCard
 						key={idAsKey ? id : i}
@@ -37,9 +35,7 @@ export const InfiniteMovieGrid: React.FC<Props> = ({
 						title={title}
 						releaseDate={release_date}
 						overview={overview}
-						trailerKey={trailerKey}
 						posterLoading={i < 12 ? "eager" : "lazy"}
-						isFavorite={isFavorite}
 					/>
 				))}
 			</div>

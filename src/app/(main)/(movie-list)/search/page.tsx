@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation"
 import { getMoviesByTitle } from "~/actions/movies-actions"
-import { getSessionId } from "~/helpers/session-id"
 import { InfiniteMovieResults } from "~/components/InfiniteMovies"
 import { PageGradient } from "~/components/PageGradient"
 import styles from "./page.module.css"
@@ -21,9 +20,7 @@ export default async function SearchPage(props: Props) {
 
 	const { phrase } = searchParams
 
-	const sessionId = await getSessionId()
-
-	const movieListResult = await getMoviesByTitle({ sessionId, title: phrase })
+	const movieListResult = await getMoviesByTitle({ title: phrase })
 
 	if (!movieListResult) notFound()
 
@@ -42,7 +39,6 @@ export default async function SearchPage(props: Props) {
 			<PageGradient gradientColor="hsl(208 96% 52% / .1)" />
 			<h2 className={styles.searchQuery}>Results for {`"${phrase}"`}.</h2>
 			<InfiniteMovieResults
-				sessionId={sessionId}
 				initMovies={results}
 				totalPages={total_pages}
 				keyword={phrase}
