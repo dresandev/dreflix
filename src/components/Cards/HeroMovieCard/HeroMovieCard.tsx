@@ -28,16 +28,12 @@ export const HeroMovieCard: React.FC<HeroMovie> = ({
 
 			<img
 				className={styles.heroImage}
-				srcSet={`
-          ${image.small} 800w,
-          ${image.medium} 1440w,
-          ${image.original} 2880w
-        `}
-				sizes="
-          (max-width: 768px) 340px,
-          (max-width: 1600px) 1400px,
-          2880px
-        "
+				srcSet={[
+					`${image.small} 800w`,
+					`${image.medium} 1440w`,
+					`${image.original} 2880w`,
+				].join(", ")}
+				sizes="(max-width: 768px) 340px, (max-width: 1600px) 1400px, 2880px"
 				src={image.original}
 				alt=""
 				loading={loading}
@@ -58,10 +54,7 @@ export const HeroMovieCard: React.FC<HeroMovie> = ({
 							>
 								<img
 									className={styles.logoImage}
-									srcSet={`
-                    ${logoImage.small} 350w,
-                    ${logoImage.original} 700w
-                  `}
+									srcSet={`${logoImage.small} 350w, ${logoImage.original} 700w`}
 									sizes="(max-width: 880px) 200px, 600px"
 									src={logoImage.original}
 									alt={title}

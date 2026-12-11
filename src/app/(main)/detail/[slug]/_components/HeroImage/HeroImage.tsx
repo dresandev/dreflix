@@ -11,14 +11,11 @@ export const HeroImage: React.FC<Props> = ({ backdropPath }) => {
 			{backdropPath ? (
 				<img
 					className={styles.heroImage}
-					srcSet={`
-                ${IMAGES_BASE_URL}/w780${backdropPath} 780w,
-                ${IMAGES_BASE_URL}/w1280${backdropPath} 1280w,
-              `}
-					sizes="
-                (max-width: 880px) 375px,
-                1280px
-              "
+					srcSet={[
+						`${IMAGES_BASE_URL}/w780${backdropPath} 780w`,
+						`${IMAGES_BASE_URL}/w1280${backdropPath} 1280w`,
+					].join(", ")}
+					sizes="(max-width: 880px) 375px, 1280px"
 					src={`${IMAGES_BASE_URL}/w1280${backdropPath}`}
 					alt=""
 					loading="eager"
