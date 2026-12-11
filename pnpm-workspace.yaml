@@ -1,2 +1,6 @@
 allowBuilds:
-  sharp: set this to true or false
+  sharp: false
+
+overrides:
+  "@types/react": 19.3.3
+  "@types/react-dom": 19.3.0
