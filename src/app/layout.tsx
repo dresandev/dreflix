@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Fira_Sans } from "next/font/google"
+import { Analytics } from "@vercel/analytics/next"
 import { Providers } from "~/components/Providers/Providers"
 import { Header } from "~/components/Header"
 import { Footer } from "~/components/Footer"
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: Props) {
 					</div>
 				</Providers>
 				<Toasts />
+				<Analytics />
 			</body>
 		</html>
 	)
