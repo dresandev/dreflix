@@ -52,11 +52,14 @@ type MovieDetailsWithExtras = MovieDetails & {
 /**
  * Everything the detail page needs (details, trailer, cast and similar movies)
  * in a single TMDB request via `append_to_response`.
+ *
+ * Not stored in the Data Cache: the detail page is ISR and already keeps the
+ * rendered result, so caching the raw response (~115 KB) only doubled ISR writes.
  */
 export const getMovieDetails = async ({
 	movieId,
 }: {
-	movieId: string,
+	movieId: number,
 }) => {
 	const searchParams = new URLSearchParams({
 		language: API_LANGUAGE,
@@ -64,7 +67,7 @@ export const getMovieDetails = async ({
 	})
 
 	const { data, status } = await asyncWrapper<MovieDetailsWithExtras>(
-		api.get(`/movie/${movieId}?${searchParams}`, DAILY_CACHE)
+		api.get(`/movie/${movieId}?${searchParams}`, { cache: "no-store" })
 	)
 
 	if (status === "error") {

@@ -7,7 +7,7 @@
         {
           "type": "header",
           "key": "user-agent",
-          "value": ".*(bot|crawler).*"
+          "value": ".*([Bb][Oo][Tt]|[Cc][Rr][Aa][Ww][Ll]|[Ss][Pp][Ii][Dd][Ee][Rr]|[Ss][Ll][Uu][Rr][Pp]|[Ss][Cc][Rr][Aa][Pp]|[Ee][Xx][Tt][Ee][Rr][Nn][Aa][Ll][Aa][Gg][Ee][Nn][Tt]|[Ee][Xx][Tt][Ee][Rr][Nn][Aa][Ll][Hh][Ii][Tt]|[Hh][Ee][Aa][Dd][Ll][Ee][Ss][Ss]|[Pp][Yy][Tt][Hh][Oo][Nn]|[Gg][Oo]\\-[Hh][Tt][Tt][Pp]\\-[Cc][Ll][Ii][Ee][Nn][Tt]|[Hh][Tt][Tt][Pp][Cc][Ll][Ii][Ee][Nn][Tt]|[Aa][Xx][Ii][Oo][Ss]|[Ww][Gg][Ee][Tt]).*"
         }
       ],
       "mitigate": {

@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { HeroMovie } from "~/types"
-import { simpleSlugify } from "~/utils/simple-slugify"
+import { getMovieDetailsPath } from "~/helpers/movie-details-path"
 import { ObservedTransition } from "~/components/ObservedTransition"
 import styles from "./HeroMovieCard.module.css"
 
@@ -12,7 +12,7 @@ export const HeroMovieCard: React.FC<HeroMovie> = ({
 	imageLoading: loading,
 	imageFetchPriority: fetchPriority,
 }) => {
-	const movieDetailsPath = `/detail/${movieId}-${simpleSlugify(title)}`
+	const movieDetailsPath = getMovieDetailsPath(movieId, title)
 
 	return (
 		<article className={styles.heroCard}>

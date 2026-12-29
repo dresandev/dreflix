@@ -2,7 +2,7 @@ import Link from "next/link"
 import clsx from "clsx"
 import type { Loading } from "~/types"
 import { IMAGES_BASE_URL } from "~/constants"
-import { simpleSlugify } from "~/utils/simple-slugify"
+import { getMovieDetailsPath } from "~/helpers/movie-details-path"
 import { formatDate } from "~/helpers/format-date"
 import { IconButton } from "~/components/IconButton"
 import { PlayIcon } from "~/components/Svg"
@@ -37,7 +37,7 @@ export const MovieCard: React.FC<Props> = ({
 	posterLoading,
 	inCarousel = false
 }) => {
-	const movieDetailsPath = `/detail/${id}-${simpleSlugify(title)}`
+	const movieDetailsPath = getMovieDetailsPath(id, title)
 
 	return (
 		<article className={clsx(

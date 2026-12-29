@@ -1,13 +1,24 @@
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { IMAGES_BASE_URL } from "~/constants"
 import { getMovieDetails } from "~/actions/movies-actions"
+import { getMovieDetailsPath, getMovieDetailsSlug } from "~/helpers/movie-details-path"
 import { HeroImage } from "./_components/HeroImage"
 import { MovieDetails } from "./_components/MovieDetails"
 import { MainCast } from "./_components/MainCast"
 import { SimilarMovies } from "./_components/SimilarMovies"
 
-// Rendered on first visit and cached (ISR); TMDB data is revalidated daily
+// Rendered on first visit and kept for 30 days (ISR). Each new page costs
+// ISR writes, so the TMDB fetch is not cached separately (see getMovieDetails).
 export const generateStaticParams = async () => []
+export const dynamic = "force-static"
+export const revalidate = 2592000
+
+/** "550-fight-club" -> 550 */
+const getMovieIdFromSlug = (slug: string) => {
+	const id = Number.parseInt(slug, 10)
+	if (!Number.isSafeInteger(id) || id <= 0) notFound()
+	return id
+}
 
 interface Props {
 	params: Promise<{ slug: string }>
@@ -15,7 +26,7 @@ interface Props {
 
 export async function generateMetadata(props: Props) {
 	const params = await props.params
-	const movie = await getMovieDetails({ movieId: params.slug })
+	const movie = await getMovieDetails({ movieId: getMovieIdFromSlug(params.slug) })
 
 	if (!movie) notFound()
 
@@ -31,9 +42,14 @@ export async function generateMetadata(props: Props) {
 
 export default async function DetailPage(props: Props) {
 	const params = await props.params
-	const movie = await getMovieDetails({ movieId: params.slug })
+	const movie = await getMovieDetails({ movieId: getMovieIdFromSlug(params.slug) })
 
 	if (!movie) notFound()
+
+	// One cached page per movie: any other slug ("550", "550-foo") redirects to the canonical one
+	if (decodeURIComponent(params.slug) !== getMovieDetailsSlug(movie.id, movie.title)) {
+		permanentRedirect(getMovieDetailsPath(movie.id, movie.title))
+	}
 
 	const {
 		id,
